@@ -42,8 +42,10 @@ export async function issueInvite(db, email, role, { reset = false } = {}) {
       if (!account) throw Error('There is no account for that email.')
       await client.query('UPDATE garamut_accounts SET password_hash = NULL WHERE id = $1', [account.id])
       await client.query('DELETE FROM garamut_sessions WHERE account_id = $1', [account.id])
-    } else if (account.password_hash || account.role !== role) {
+    } else if (account.password_hash) {
       throw Object.assign(Error('An account already exists for that email.'), { statusCode: 409 })
+    } else if (account.role !== role) {
+      await client.query('UPDATE garamut_accounts SET role = $1 WHERE id = $2', [role, account.id])
     }
     await client.query(`INSERT INTO garamut_invites (digest, account_id, expires_at)
       VALUES ($1, $2, now() + interval '24 hours')
@@ -65,7 +67,7 @@ export async function bootstrapOwner(db, email, invitationDigest) {
   })
 }
 
-export async function registerPilotAuth(app, { db, site }) {
+export async function registerPilotAuth(app, { db, site, ownerEmail }) {
   await app.register(cookie)
   app.decorateRequest('account', null)
   const secure = site.protocol === 'https:'
@@ -129,8 +131,11 @@ export async function registerPilotAuth(app, { db, site }) {
   const open = { config: { access: 'public' }, bodyLimit: 4096 }
   app.get('/api/auth/session', open, async request => ({ private: true, account: publicAccount(await accountOf(request)) }))
   app.post('/api/admin/invitations', { config: { access: 'admin' }, bodyLimit: 4096 }, async (request, reply) => {
+    const email = emailOf(request.body?.email)
+    const { role = 'listener' } = request.body ?? {}
+    if (email && email === emailOf(ownerEmail)) return reply.code(409).send({ message: 'The station owner account is managed separately.' })
     try {
-      const token = await issueInvite(db, request.body?.email, 'listener')
+      const token = await issueInvite(db, email, role)
       const link = new URL('/', site)
       link.hash = new URLSearchParams({ invite: token }).toString()
       return reply.code(201).send({ url: link.href })

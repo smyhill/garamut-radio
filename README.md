@@ -55,7 +55,7 @@ node --env-file=.env.pilot apps/api/server.mjs
 
 On a new database, Garamut seeds the two demo tracks and covers into the bucket. Catalog edits and rotation live in PostgreSQL with accounts, sessions, favorites, playlists and resume positions. Uploaded originals and playable audio, waveform data and covers go into the private bucket. The server checks the session before streaming any audio or artwork, including direct range requests and HLS segments. PCM for the current and next radio tracks and the HLS buffer live in temporary files and are rebuilt when the server starts.
 
-Use **Admin → Invite a member** to create and copy a listener link. Open an invitation to choose a password. Invitations can be used once and expire after 24 hours. A new invitation for a pending email replaces the previous link. A trusted shell can also issue an invite or reset an account. The reset command disables the existing password and revokes that account’s sessions before issuing a new link.
+Use **Admin → Invite a member** to choose **Listener** or **Admin**, then create and copy the link. The recipient sets a password and receives the selected role. Invitations can be used once and expire after 24 hours. A new invitation for a pending email replaces the previous link and its role. A trusted shell can also issue an invite or reset an account. The reset command disables the existing password and revokes that account’s sessions before issuing a new link.
 
 ```sh
 node --env-file=.env.pilot scripts/pilot-account.mjs invite admin admin@example.test

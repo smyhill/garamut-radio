@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: garamut-radio
+    runtime: docker
+    region: oregon
+    plan: starter
+    healthCheckPath: /healthz
+    domains:
+      - garamut-radio.myhill.net
+    disk:
+      name: garamut-pilot-media
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: GARAMUT_PRIVATE
+        value: "1"
+      - key: GARAMUT_SITE_URL
+        value: https://garamut-radio.myhill.net
+      - key: GARAMUT_MEDIA_DIR
+        value: /var/data/media
+      - key: GARAMUT_OWNER_EMAIL
+        value: radio-admin@myhill.net
+      - key: GARAMUT_OWNER_INVITE_DIGEST
+        sync: false
+      - key: GARAMUT_DATABASE_URL
+        fromDatabase:
+          name: garamut-radio-db
+          property: connectionString
+
+databases:
+  - name: garamut-radio-db
+    plan: 0.1c-256mb
+    region: oregon
+    diskSizeGB: 1
+    ipAllowList: []

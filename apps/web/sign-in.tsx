@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { BrandLink } from './components'
 
 export type Account = { id: string; email: string; role: 'admin' | 'listener' }
@@ -14,18 +14,15 @@ export async function authRequest(path: string, body?: object): Promise<Access> 
   return result
 }
 
-export function SignIn({ signedIn, message }: { signedIn: (access: Access) => void; message?: string }) {
-  const [invite, setInvite] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('invite'))
+export function SignIn({ signedIn, message, invite, cancelInvite }: {
+  signedIn: (access: Access) => void; message?: string; invite: string | null; cancelInvite: () => void
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-
-  useEffect(() => {
-    if (invite) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-  }, [invite])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -60,7 +57,7 @@ export function SignIn({ signedIn, message }: { signedIn: (access: Access) => vo
           <label className="show-password"><input type="checkbox" checked={show} onChange={event => setShow(event.target.checked)} /> Show password</label>
           {problem && <p className="admin-error" role="alert">{problem}</p>}
           <button className="solid-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : invite ? 'Activate account' : 'Sign in'}</button>
-          {invite && <button className="back" type="button" disabled={busy} onClick={() => { setInvite(null); setProblem(''); setPassword(''); setConfirm('') }}>Use an existing account</button>}
+          {invite && <button className="back" type="button" disabled={busy} onClick={cancelInvite}>Use an existing account</button>}
         </form>
       </div>
     </main>

@@ -183,23 +183,37 @@ function AccessGate() {
   const [access, setAccess] = useState<Access | null>(null)
   const [failed, setFailed] = useState(false)
   const [expired, setExpired] = useState(false)
-  const [activating, setActivating] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has('invite'))
+  const [invite, setInvite] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('invite'))
 
   async function check() {
     setFailed(false)
     try { setAccess(await authRequest('session')) } catch { setFailed(true) }
   }
 
-  useEffect(() => { void check() }, [])
+  useEffect(() => {
+    function captureInvite() {
+      const params = new URLSearchParams(window.location.hash.slice(1))
+      const token = params.get('invite')
+      if (!token) return
+      setInvite(token)
+      params.delete('invite')
+      const fragment = params.size ? '#' + params.toString() : ''
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + fragment)
+    }
+    captureInvite()
+    window.addEventListener('hashchange', captureInvite)
+    void check()
+    return () => window.removeEventListener('hashchange', captureInvite)
+  }, [])
 
   if (!access) return <main id="main" className="sign-in-page wrap">
     <p className="muted" role="status">{failed ? 'The station is temporarily unavailable.' : 'Connecting to Garamut Radio…'}</p>
     {failed && <button className="secondary-button" onClick={() => void check()}>Try again</button>}
   </main>
-  if (access.private && (!access.account || activating)) return <SignIn signedIn={next => {
+  if (access.private && (!access.account || invite)) return <SignIn key={invite ?? 'sign-in'} invite={invite} cancelInvite={() => setInvite(null)} signedIn={next => {
     setAccess(next)
     setExpired(false)
-    setActivating(false)
+    setInvite(null)
   }} message={expired ? 'Your session ended. Sign in to keep listening.' : undefined} />
 
   return <App key={access.account?.id ?? 'local-preview'} account={access.account} onExpired={() => {
